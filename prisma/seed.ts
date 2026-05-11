@@ -1,7 +1,7 @@
 import "dotenv/config";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
-import { subDays, subMonths, subYears } from "date-fns";
+import { subDays, subMonths } from "date-fns";
 import { calculateNextRenewal, type BillingCycle } from "../src/lib/renewal";
 
 const adapter = new PrismaBetterSqlite3({
@@ -53,61 +53,89 @@ const VENDORS = [
   { name: "Microsoft", website: "https://microsoft.com", contactInfo: "Microsoft 365 Admin" },
 ];
 
+// Ngày cố định (00:00 UTC) — khớp định dạng dd/MM/yyyy không lệ thuộc múi giờ.
+const day = (s: string) => new Date(`${s}T00:00:00.000Z`);
+
 const SERVICES: SeedService[] = [
+  // --- Nhân Hòa — theo bảng "QuanLy_DichVu_NhanHoa_compass247" (cập nhật 11/05/2026).
+  //     Tất cả gắn vendor "Nhân Hòa" (nhà đăng ký / nơi quản lý qua id.nhanhoa.com);
+  //     registry/CA thực tế (VNNIC, Sectigo) ghi trong mô tả & ghi chú.
   {
-    name: "Tên miền compass247.vn",
-    description: "Domain chính của hệ thống CompassOps",
+    name: "Tên miền .VN compass247.vn (VNNIC)",
+    description: "Phí duy trì tên miền .VN nộp cho VNNIC (đăng ký qua Nhân Hòa)",
     vendor: "Nhân Hòa",
     category: "Domain",
-    cost: 750_000,
+    cost: 350_000,
     currency: "VND",
     billingCycle: "YEARLY",
-    startDate: subYears(now, 2),
-    lastRenewalDate: subDays(now, 355), // sắp đến hạn (~10 ngày nữa)
+    startDate: day("2026-04-10"),
+    lastRenewalDate: day("2026-04-10"),
     accountUrl: "https://id.nhanhoa.com",
     accountEmail: "admin@compass247.vn",
     tags: "production,critical",
-    notes: "Gia hạn sớm để tránh mất domain.",
+    notes: "Phí duy trì tên miền .VN nộp cho VNNIC",
   },
   {
-    name: "Hosting Cloud Pro — compass247.vn",
-    description: "Gói hosting cloud cho website chính",
+    name: "Phí dịch vụ tên miền .VN (Nhân Hòa)",
+    description: "Phí dịch vụ quản lý tên miền của nhà đăng ký Nhân Hòa",
     vendor: "Nhân Hòa",
-    category: "Hosting",
-    cost: 2_400_000,
+    category: "Domain",
+    cost: 152_900,
     currency: "VND",
     billingCycle: "YEARLY",
-    startDate: subYears(now, 1),
-    lastRenewalDate: subMonths(now, 4),
+    startDate: day("2026-04-10"),
+    lastRenewalDate: day("2026-04-10"),
     accountUrl: "https://id.nhanhoa.com",
-    accountEmail: "admin@compass247.vn",
-    tags: "production,critical",
-  },
-  {
-    name: "Chứng chỉ SSL DV — compass247.vn",
-    description: "SSL domain validation",
-    vendor: "Nhân Hòa",
-    category: "SSL",
-    cost: 180_000,
-    currency: "VND",
-    billingCycle: "YEARLY",
-    startDate: subYears(now, 2),
-    lastRenewalDate: subMonths(now, 13), // ĐÃ QUÁ HẠN
-    accountEmail: "admin@compass247.vn",
-    tags: "production,compliance",
-    notes: "Cần gia hạn gấp — đã quá hạn.",
-  },
-  {
-    name: "Email Hosting 10GB",
-    description: "Email doanh nghiệp @compass247.vn",
-    vendor: "Nhân Hòa",
-    category: "Email",
-    cost: 1_200_000,
-    currency: "VND",
-    billingCycle: "YEARLY",
-    startDate: subMonths(now, 8),
     accountEmail: "admin@compass247.vn",
     tags: "production",
+    notes: "Phí dịch vụ quản lý tên miền của nhà đăng ký",
+  },
+  {
+    name: "DNSSEC Tên miền .VN",
+    description: "DNSSEC cho tên miền compass247.vn (qua Nhân Hòa)",
+    vendor: "Nhân Hòa",
+    category: "Domain",
+    cost: 42_900,
+    currency: "VND",
+    billingCycle: "YEARLY",
+    startDate: day("2025-05-05"),
+    lastRenewalDate: day("2025-05-05"), // hết hạn 05/05/2026 — đã quá hạn
+    status: "EXPIRED",
+    accountUrl: "https://id.nhanhoa.com",
+    accountEmail: "admin@compass247.vn",
+    tags: "production",
+    notes: "⚠️ KIỂM TRA: Đã hết hạn 05/05/2026 - cần gia hạn",
+  },
+  {
+    name: "SSL Positive Wildcard *.compass247.vn",
+    description:
+      "Chứng chỉ SSL Wildcard Sectigo PositiveSSL (qua Nhân Hòa) — bảo vệ tên miền chính + tất cả subdomain",
+    vendor: "Nhân Hòa",
+    category: "SSL",
+    cost: 2_157_840,
+    currency: "VND",
+    billingCycle: "YEARLY",
+    startDate: day("2026-05-11"),
+    lastRenewalDate: day("2026-05-11"),
+    accountUrl: "https://id.nhanhoa.com",
+    accountEmail: "admin@compass247.vn",
+    tags: "production,compliance",
+    notes: "Bảo vệ tên miền chính + tất cả subdomain",
+  },
+  {
+    name: "Hosting Cá Nhân compass247.vn",
+    description: "Gói shared hosting entry-level (Hosting Cá Nhân) tại Nhân Hòa",
+    vendor: "Nhân Hòa",
+    category: "Hosting",
+    cost: 686_400,
+    currency: "VND",
+    billingCycle: "YEARLY",
+    startDate: day("2025-09-17"),
+    lastRenewalDate: day("2025-09-17"),
+    accountUrl: "https://id.nhanhoa.com",
+    accountEmail: "admin@compass247.vn",
+    tags: "production,critical",
+    notes: "Gói shared hosting entry-level",
   },
   {
     name: "OpenAI API",
