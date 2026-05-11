@@ -32,10 +32,23 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
 
 # vercel
 .vercel
 
+# sqlite database files
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+/data
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# claude code (local-only)
+.claude/settings.local.json
+
+/src/generated/prisma

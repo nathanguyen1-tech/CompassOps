@@ -1,0 +1,6 @@
+name,vendor,category,cost,currency,billingCycle,customDays,startDate,lastRenewalDate,status,autoRenew,accountUrl,accountEmail,tags,notes
+Tên miền compass247.vn,Nhân Hòa,Domain,750000,VND,YEARLY,,2023-01-15,2025-01-15,ACTIVE,true,https://id.nhanhoa.com,admin@compass247.vn,"production,critical",Gia hạn sớm để tránh mất domain
+Hosting Cloud Pro compass247.vn,Nhân Hòa,Hosting,2400000,VND,YEARLY,,2024-03-01,2025-03-01,ACTIVE,true,https://id.nhanhoa.com,admin@compass247.vn,production,
+Chứng chỉ SSL DV compass247.vn,Nhân Hòa,SSL,180000,VND,YEARLY,,2023-06-10,2024-06-10,ACTIVE,true,,admin@compass247.vn,"production,compliance",Cần gia hạn
+Email Hosting 10GB,Nhân Hòa,Email,1200000,VND,YEARLY,,2024-09-01,,ACTIVE,true,,admin@compass247.vn,production,
+OpenAI API,OpenAI,AI API,50,USD,MONTHLY,,2024-11-01,2025-10-20,ACTIVE,true,https://platform.openai.com,billing@compass247.vn,"production,variable-cost",

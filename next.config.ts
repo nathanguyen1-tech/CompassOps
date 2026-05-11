@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // better-sqlite3 là native addon — để Node nạp trực tiếp, không bundle.
+  serverExternalPackages: ["better-sqlite3"],
 };
 
 export default nextConfig;

@@ -1,0 +1,148 @@
+// CompassOps — Prisma schema
+// SQLite để self-host dễ dàng (1 file DB, không cần DB server riêng).
+// Tiền tệ dùng Float thay vì Decimal: đơn giản hoá serialization sang Client Components,
+// đủ chính xác cho mục đích theo dõi chi phí dịch vụ.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+/// Nhà cung cấp dịch vụ ("Nhân Hòa", "AWS", "OpenAI"...)
+model Vendor {
+  id          String    @id @default(cuid())
+  name        String
+  website     String?
+  contactInfo String? // email support, hotline
+  logoUrl     String?
+  notes       String?
+  services    Service[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+/// Phân loại dịch vụ ("Domain", "Hosting", "SSL", "AI API", "Cloud", "SaaS")
+model Category {
+  id        String    @id @default(cuid())
+  name      String    @unique
+  icon      String? // emoji
+  color     String? // hex color cho UI
+  services  Service[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+/// Mỗi dịch vụ trả phí đang sử dụng
+model Service {
+  id          String  @id @default(cuid())
+  name        String
+  description String?
+
+  vendorId   String
+  vendor     Vendor   @relation(fields: [vendorId], references: [id])
+  categoryId String
+  category   Category @relation(fields: [categoryId], references: [id])
+
+  // Thanh toán
+  cost         Float // số tiền mỗi chu kỳ
+  currency     String       @default("VND") // VND, USD, EUR...
+  billingCycle BillingCycle
+  customDays   Int? // chỉ dùng khi billingCycle = CUSTOM
+
+  // Ngày tháng
+  startDate       DateTime
+  lastRenewalDate DateTime?
+  nextRenewalDate DateTime // tự tính (calculateNextRenewal)
+
+  // Trạng thái
+  status    ServiceStatus @default(ACTIVE)
+  autoRenew Boolean       @default(true)
+
+  // Meta
+  accountUrl   String?
+  accountEmail String? // email login để tham chiếu — KHÔNG lưu password
+  notes        String?
+  tags         String? // comma-separated: "production,critical"
+
+  payments  Payment[]
+  reminders Reminder[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([nextRenewalDate])
+  @@index([status])
+}
+
+/// Lịch sử thanh toán
+model Payment {
+  id            String   @id @default(cuid())
+  serviceId     String
+  service       Service  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  amount        Float
+  currency      String
+  paidAt        DateTime
+  paymentMethod String? // "Credit Card", "Bank Transfer", "PayPal"
+  transactionId String? // mã giao dịch của nhà cung cấp
+  invoiceUrl    String? // link/path đến hóa đơn
+  notes         String?
+  createdAt     DateTime @default(now())
+
+  @@index([paidAt])
+}
+
+/// Cấu hình cảnh báo gia hạn
+model Reminder {
+  id          String          @id @default(cuid())
+  serviceId   String
+  service     Service         @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  daysBefore  Int // báo trước N ngày
+  channel     ReminderChannel
+  destination String? // email address hoặc webhook URL
+  enabled     Boolean         @default(true)
+  lastSentAt  DateTime?
+  createdAt   DateTime        @default(now())
+}
+
+/// Cache tỉ giá hối đoái cho multi-currency
+model ExchangeRate {
+  id           String   @id @default(cuid())
+  fromCurrency String
+  toCurrency   String
+  rate         Float
+  fetchedAt    DateTime @default(now())
+
+  @@unique([fromCurrency, toCurrency])
+}
+
+/// Key-value store cho cấu hình ứng dụng (default currency, email, webhooks...)
+model Setting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
+enum BillingCycle {
+  MONTHLY
+  QUARTERLY
+  YEARLY
+  ONE_TIME
+  CUSTOM
+}
+
+enum ServiceStatus {
+  ACTIVE
+  PAUSED
+  CANCELLED
+  EXPIRED
+}
+
+enum ReminderChannel {
+  EMAIL
+  WEBHOOK
+  IN_APP
+}

@@ -1,0 +1,20 @@
+services:
+  compassops:
+    build: .
+    container_name: compassops
+    ports:
+      - "3000:3000"
+    environment:
+      # File SQLite nằm trong volume bền vững /data
+      DATABASE_URL: "file:/data/compassops.db"
+      # Token bảo vệ /api/cron/check-reminders — ĐỔI giá trị này
+      CRON_SECRET: "${CRON_SECRET:-doi-chuoi-bi-mat-nay}"
+      # Tùy chọn — bật gửi email nhắc nhở qua Resend:
+      # RESEND_API_KEY: "${RESEND_API_KEY:-}"
+      # EMAIL_FROM: "CompassOps <noreply@compass247.vn>"
+    volumes:
+      - compassops-data:/data
+    restart: unless-stopped
+
+volumes:
+  compassops-data:
