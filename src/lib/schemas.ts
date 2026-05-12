@@ -46,6 +46,9 @@ export const serviceSchema = z
     ),
     status: serviceStatusEnum.default("ACTIVE"),
     autoRenew: z.coerce.boolean().default(true),
+    projectName: optionalString,
+    authMethod: optionalString,
+    billingOwner: optionalString,
     accountUrl: optionalString,
     accountEmail: optionalString,
     notes: optionalString,
@@ -86,6 +89,19 @@ export const paymentSchema = z.object({
   notes: optionalString,
 });
 export type PaymentInput = z.input<typeof paymentSchema>;
+
+export const invoiceSchema = z.object({
+  serviceId: z.string().min(1),
+  // ID của thanh toán liên kết — "" / null nếu hoá đơn chưa gắn lần thanh toán nào.
+  paymentId: optionalString,
+  invoiceNumber: optionalString,
+  issuedAt: z.coerce.date(),
+  amount: z.coerce.number().min(0, "Số tiền không hợp lệ"),
+  currency: z.string().trim().min(1),
+  fileUrl: optionalString,
+  notes: optionalString,
+});
+export type InvoiceInput = z.input<typeof invoiceSchema>;
 
 export const reminderSchema = z.object({
   id: z.string().optional(),

@@ -24,6 +24,9 @@ type SeedService = {
   lastRenewalDate?: Date;
   status?: "ACTIVE" | "PAUSED" | "CANCELLED" | "EXPIRED";
   autoRenew?: boolean;
+  projectName?: string;
+  authMethod?: string;
+  billingOwner?: string;
   accountUrl?: string;
   accountEmail?: string;
   tags?: string;
@@ -70,6 +73,9 @@ const SERVICES: SeedService[] = [
     billingCycle: "YEARLY",
     startDate: day("2026-04-10"),
     lastRenewalDate: day("2026-04-10"),
+    projectName: "compass247.vn",
+    billingOwner: "Compass247 (compass247.vn)",
+    authMethod: "Email xác nhận (id.nhanhoa.com)",
     accountUrl: "https://id.nhanhoa.com",
     accountEmail: "admin@compass247.vn",
     tags: "production,critical",
@@ -85,6 +91,9 @@ const SERVICES: SeedService[] = [
     billingCycle: "YEARLY",
     startDate: day("2026-04-10"),
     lastRenewalDate: day("2026-04-10"),
+    projectName: "compass247.vn",
+    billingOwner: "Compass247 (compass247.vn)",
+    authMethod: "Email xác nhận (id.nhanhoa.com)",
     accountUrl: "https://id.nhanhoa.com",
     accountEmail: "admin@compass247.vn",
     tags: "production",
@@ -101,6 +110,9 @@ const SERVICES: SeedService[] = [
     startDate: day("2025-05-05"),
     lastRenewalDate: day("2025-05-05"), // hết hạn 05/05/2026 — đã quá hạn
     status: "EXPIRED",
+    projectName: "compass247.vn",
+    billingOwner: "Compass247 (compass247.vn)",
+    authMethod: "Email xác nhận (id.nhanhoa.com)",
     accountUrl: "https://id.nhanhoa.com",
     accountEmail: "admin@compass247.vn",
     tags: "production",
@@ -117,6 +129,9 @@ const SERVICES: SeedService[] = [
     billingCycle: "YEARLY",
     startDate: day("2026-05-11"),
     lastRenewalDate: day("2026-05-11"),
+    projectName: "compass247.vn",
+    billingOwner: "Compass247 (compass247.vn)",
+    authMethod: "Email xác nhận (id.nhanhoa.com)",
     accountUrl: "https://id.nhanhoa.com",
     accountEmail: "admin@compass247.vn",
     tags: "production,compliance",
@@ -132,6 +147,9 @@ const SERVICES: SeedService[] = [
     billingCycle: "YEARLY",
     startDate: day("2025-09-17"),
     lastRenewalDate: day("2025-09-17"),
+    projectName: "compass247.vn",
+    billingOwner: "Compass247 (compass247.vn)",
+    authMethod: "Email xác nhận (id.nhanhoa.com)",
     accountUrl: "https://id.nhanhoa.com",
     accountEmail: "admin@compass247.vn",
     tags: "production,critical",
@@ -253,6 +271,7 @@ const SERVICES: SeedService[] = [
 
 async function main() {
   // Reset (idempotent)
+  await prisma.invoice.deleteMany();
   await prisma.payment.deleteMany();
   await prisma.reminder.deleteMany();
   await prisma.service.deleteMany();
@@ -296,6 +315,9 @@ async function main() {
         nextRenewalDate,
         status: s.status ?? "ACTIVE",
         autoRenew: s.autoRenew ?? true,
+        projectName: s.projectName,
+        authMethod: s.authMethod,
+        billingOwner: s.billingOwner,
         accountUrl: s.accountUrl,
         accountEmail: s.accountEmail,
         tags: s.tags,
@@ -305,7 +327,7 @@ async function main() {
 
     // Vài bản ghi thanh toán lịch sử cho dịch vụ đã gia hạn
     if (s.lastRenewalDate) {
-      await prisma.payment.create({
+      const payment = await prisma.payment.create({
         data: {
           serviceId: created.id,
           amount: s.cost,
@@ -315,6 +337,22 @@ async function main() {
           notes: "Gia hạn (dữ liệu mẫu)",
         },
       });
+      // Hoá đơn mẫu cho các dịch vụ Nhân Hòa — gắn với lần thanh toán vừa tạo.
+      if (s.vendor === "Nhân Hòa") {
+        await prisma.invoice.create({
+          data: {
+            serviceId: created.id,
+            paymentId: payment.id,
+            invoiceNumber: `NH-${s.lastRenewalDate.getFullYear()}-${String(
+              created.id.slice(-4),
+            ).toUpperCase()}`,
+            issuedAt: s.lastRenewalDate,
+            amount: s.cost,
+            currency: s.currency,
+            notes: "Hoá đơn gia hạn (dữ liệu mẫu)",
+          },
+        });
+      }
     }
 
     // Reminder mặc định: báo trước 30 ngày và 7 ngày

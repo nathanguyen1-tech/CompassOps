@@ -69,6 +69,9 @@ export type ServiceRow = {
   status: string;
   autoRenew: boolean;
   daysLeft: number;
+  projectName: string | null;
+  authMethod: string | null;
+  billingOwner: string | null;
   accountUrl: string | null;
   accountEmail: string | null;
   notes: string | null;

@@ -31,6 +31,9 @@ type FormValues = {
   lastRenewalDate: string;
   status: "ACTIVE" | "PAUSED" | "CANCELLED" | "EXPIRED";
   autoRenew: boolean;
+  projectName: string;
+  authMethod: string;
+  billingOwner: string;
   accountUrl: string;
   accountEmail: string;
   notes: string;
@@ -51,6 +54,9 @@ export type ServiceFormService = {
   lastRenewalDate: string | Date | null;
   status: string;
   autoRenew: boolean;
+  projectName?: string | null;
+  authMethod?: string | null;
+  billingOwner?: string | null;
   accountUrl: string | null;
   accountEmail: string | null;
   notes: string | null;
@@ -103,6 +109,9 @@ export function ServiceForm({
       lastRenewalDate: toDateInput(service?.lastRenewalDate ?? null),
       status: (service?.status as FormValues["status"]) ?? "ACTIVE",
       autoRenew: service?.autoRenew ?? true,
+      projectName: service?.projectName ?? "",
+      authMethod: service?.authMethod ?? "",
+      billingOwner: service?.billingOwner ?? "",
       accountUrl: service?.accountUrl ?? "",
       accountEmail: service?.accountEmail ?? "",
       notes: service?.notes ?? "",
@@ -245,6 +254,37 @@ export function ServiceForm({
             Tự động gia hạn
           </label>
         </div>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <Label htmlFor="svc-project">Thuộc Project</Label>
+          <Input id="svc-project" placeholder="VD: compass247.vn" {...register("projectName")} />
+          <p className="text-muted-foreground mt-1 text-xs">Dịch vụ này phục vụ dự án nào.</p>
+        </div>
+        <div>
+          <Label htmlFor="svc-billing">Thuộc Billing</Label>
+          <Input
+            id="svc-billing"
+            placeholder="VD: Compass JSC — CN. HCM"
+            {...register("billingOwner")}
+          />
+          <p className="text-muted-foreground mt-1 text-xs">
+            Chi phí / hoá đơn tính cho dự án — công ty con nào.
+          </p>
+        </div>
+      </div>
+
+      <div>
+        <Label htmlFor="svc-auth">Hình thức xác thực</Label>
+        <Input
+          id="svc-auth"
+          placeholder="VD: OTP SMS · Email xác nhận · MS Authenticator"
+          {...register("authMethod")}
+        />
+        <p className="text-muted-foreground mt-1 text-xs">
+          Cách đăng nhập / xác thực 2 lớp của tài khoản dịch vụ.
+        </p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">

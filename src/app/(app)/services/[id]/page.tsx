@@ -22,6 +22,8 @@ import { StatusToggleButton } from "@/components/services/status-toggle-button";
 import { MarkRenewedButton } from "@/components/services/mark-renewed-button";
 import { PaymentForm } from "@/components/payments/payment-form";
 import { DeletePaymentButton } from "@/components/payments/delete-payment-button";
+import { InvoiceForm } from "@/components/invoices/invoice-form";
+import { DeleteInvoiceButton } from "@/components/invoices/delete-invoice-button";
 import { ReminderManager, type ReminderItem } from "@/components/reminders/reminder-manager";
 import { formatDate, formatDateTime, formatMoney } from "@/lib/format";
 import {
@@ -59,6 +61,10 @@ export default async function ServiceDetailPage({
         category: true,
         payments: { orderBy: { paidAt: "desc" } },
         reminders: { orderBy: { daysBefore: "asc" } },
+        invoices: {
+          orderBy: { issuedAt: "desc" },
+          include: { payment: { select: { paidAt: true } } },
+        },
       },
     }),
     prisma.vendor.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }),
@@ -86,11 +92,26 @@ export default async function ServiceDetailPage({
     lastRenewalDate: service.lastRenewalDate?.toISOString() ?? null,
     status: service.status,
     autoRenew: service.autoRenew,
+    projectName: service.projectName,
+    authMethod: service.authMethod,
+    billingOwner: service.billingOwner,
     accountUrl: service.accountUrl,
     accountEmail: service.accountEmail,
     notes: service.notes,
     tags: service.tags,
   };
+
+  // Hoá đơn được liên kết tới những thanh toán nào (1 thanh toán ↔ tối đa 1 hoá đơn).
+  const usedPaymentIds = new Set(
+    service.invoices.map((i) => i.paymentId).filter((x): x is string => !!x),
+  );
+  const paymentsForInvoice = service.payments.map((p) => ({
+    id: p.id,
+    paidAt: p.paidAt.toISOString(),
+    amount: p.amount,
+    currency: p.currency,
+    hasInvoice: usedPaymentIds.has(p.id),
+  }));
 
   const reminderItems: ReminderItem[] = service.reminders.map((r) => ({
     id: r.id,
@@ -190,6 +211,7 @@ export default async function ServiceDetailPage({
         <TabsList>
           <TabsTrigger value="overview">Tổng quan</TabsTrigger>
           <TabsTrigger value="payments">Thanh toán ({service.payments.length})</TabsTrigger>
+          <TabsTrigger value="invoices">Hoá đơn ({service.invoices.length})</TabsTrigger>
           <TabsTrigger value="reminders">Nhắc nhở ({service.reminders.length})</TabsTrigger>
           <TabsTrigger value="notes">Ghi chú</TabsTrigger>
         </TabsList>
@@ -204,6 +226,9 @@ export default async function ServiceDetailPage({
                   </Link>
                 </Field>
                 <Field label="Danh mục">{service.category.name}</Field>
+                <Field label="Thuộc Project">{service.projectName ?? "—"}</Field>
+                <Field label="Thuộc Billing">{service.billingOwner ?? "—"}</Field>
+                <Field label="Hình thức xác thực">{service.authMethod ?? "—"}</Field>
                 <Field label="Tự động gia hạn">{service.autoRenew ? "Có" : "Không"}</Field>
                 <Field label="Ngày bắt đầu">{formatDate(service.startDate)}</Field>
                 <Field label="Trang quản lý">
@@ -301,6 +326,76 @@ export default async function ServiceDetailPage({
                     </TableCell>
                     <TableCell>
                       <DeletePaymentButton id={p.id} />
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="invoices" className="mt-4 space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Thêm hoá đơn</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <InvoiceForm
+                serviceId={service.id}
+                defaultAmount={service.cost}
+                defaultCurrency={service.currency}
+                payments={paymentsForInvoice}
+              />
+            </CardContent>
+          </Card>
+          <div className="overflow-x-auto rounded-lg border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Số hoá đơn</TableHead>
+                  <TableHead>Ngày phát hành</TableHead>
+                  <TableHead className="text-right">Số tiền</TableHead>
+                  <TableHead className="hidden sm:table-cell">Thanh toán liên kết</TableHead>
+                  <TableHead className="hidden md:table-cell">File / ghi chú</TableHead>
+                  <TableHead className="w-10" />
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {service.invoices.length === 0 && (
+                  <TableRow>
+                    <TableCell colSpan={6} className="text-muted-foreground py-8 text-center">
+                      Chưa có hoá đơn nào. Sau khi thanh toán, thêm hoá đơn ở đây để lưu trữ.
+                    </TableCell>
+                  </TableRow>
+                )}
+                {service.invoices.map((inv) => (
+                  <TableRow key={inv.id}>
+                    <TableCell className="whitespace-nowrap font-medium">
+                      {inv.invoiceNumber ?? "—"}
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap">{formatDate(inv.issuedAt)}</TableCell>
+                    <TableCell className="text-right whitespace-nowrap tabular-nums">
+                      {formatMoney(inv.amount, inv.currency)}
+                    </TableCell>
+                    <TableCell className="hidden sm:table-cell whitespace-nowrap">
+                      {inv.payment ? `TT ${formatDate(inv.payment.paidAt)}` : "—"}
+                    </TableCell>
+                    <TableCell className="hidden md:table-cell">
+                      {inv.fileUrl ? (
+                        <a
+                          href={inv.fileUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-primary hover:underline"
+                        >
+                          Mở file
+                        </a>
+                      ) : (
+                        (inv.notes ?? "—")
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <DeleteInvoiceButton id={inv.id} />
                     </TableCell>
                   </TableRow>
                 ))}
