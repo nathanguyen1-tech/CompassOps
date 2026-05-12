@@ -1,7 +1,6 @@
 import "dotenv/config";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
-import { subDays, subMonths } from "date-fns";
 import { calculateNextRenewal, type BillingCycle } from "../src/lib/renewal";
 
 const adapter = new PrismaBetterSqlite3({
@@ -9,6 +8,8 @@ const adapter = new PrismaBetterSqlite3({
 });
 const prisma = new PrismaClient({ adapter });
 
+// Toàn bộ dữ liệu mẫu dùng NGÀY CỐ ĐỊNH để `npm run db:reset` luôn ra y hệt nhau
+// trên mọi máy (ai pull repo về cũng có cùng một database).
 const now = new Date();
 
 type SeedService = {
@@ -155,45 +156,7 @@ const SERVICES: SeedService[] = [
     tags: "production,critical",
     notes: "Gói shared hosting entry-level",
   },
-  {
-    name: "OpenAI API",
-    description: "GPT API cho AI assistant",
-    vendor: "OpenAI",
-    category: "AI API",
-    cost: 50,
-    currency: "USD",
-    billingCycle: "MONTHLY",
-    startDate: subMonths(now, 6),
-    lastRenewalDate: subDays(now, 12),
-    accountUrl: "https://platform.openai.com",
-    accountEmail: "billing@compass247.vn",
-    tags: "production,variable-cost",
-  },
-  {
-    name: "GitHub Team",
-    description: "Private repos cho team dev",
-    vendor: "GitHub",
-    category: "SaaS",
-    cost: 16,
-    currency: "USD",
-    billingCycle: "MONTHLY",
-    startDate: subMonths(now, 10),
-    lastRenewalDate: subDays(now, 5),
-    accountUrl: "https://github.com/settings/billing",
-    tags: "production",
-  },
-  {
-    name: "Vercel Pro",
-    description: "Hosting frontend / preview deployments",
-    vendor: "Vercel",
-    category: "Cloud",
-    cost: 20,
-    currency: "USD",
-    billingCycle: "MONTHLY",
-    startDate: subMonths(now, 4),
-    lastRenewalDate: subDays(now, 20),
-    accountUrl: "https://vercel.com/account/billing",
-  },
+  // --- Một số dịch vụ khác (mẫu) ---
   {
     name: "AWS — S3 + CloudFront",
     description: "Lưu trữ static assets & CDN",
@@ -202,8 +165,8 @@ const SERVICES: SeedService[] = [
     cost: 15,
     currency: "USD",
     billingCycle: "MONTHLY",
-    startDate: subMonths(now, 14),
-    lastRenewalDate: subDays(now, 8),
+    startDate: day("2025-03-11"),
+    lastRenewalDate: day("2026-05-03"),
     accountUrl: "https://console.aws.amazon.com/billing",
     tags: "production,variable-cost",
   },
@@ -215,8 +178,8 @@ const SERVICES: SeedService[] = [
     cost: 20,
     currency: "USD",
     billingCycle: "MONTHLY",
-    startDate: subMonths(now, 7),
-    lastRenewalDate: subDays(now, 25),
+    startDate: day("2025-10-11"),
+    lastRenewalDate: day("2026-04-16"),
     accountUrl: "https://dash.cloudflare.com",
   },
   {
@@ -227,23 +190,10 @@ const SERVICES: SeedService[] = [
     cost: 25,
     currency: "USD",
     billingCycle: "MONTHLY",
-    startDate: subMonths(now, 9),
-    lastRenewalDate: subDays(now, 18),
+    startDate: day("2025-08-11"),
+    lastRenewalDate: day("2026-04-23"),
     accountUrl: "https://console.twilio.com",
     tags: "production,variable-cost",
-  },
-  {
-    name: "Plivo Voice",
-    description: "Tổng đài thoại dự phòng",
-    vendor: "Plivo",
-    category: "SMS / Voice",
-    cost: 30,
-    currency: "USD",
-    billingCycle: "QUARTERLY",
-    startDate: subMonths(now, 5),
-    lastRenewalDate: subMonths(now, 2),
-    status: "PAUSED",
-    autoRenew: false,
   },
   {
     name: "Microsoft 365 Business Standard",
@@ -253,19 +203,8 @@ const SERVICES: SeedService[] = [
     cost: 6,
     currency: "USD",
     billingCycle: "YEARLY",
-    startDate: subMonths(now, 3),
+    startDate: day("2026-02-11"),
     accountUrl: "https://admin.microsoft.com",
-  },
-  {
-    name: "Theme Premium — Landing page",
-    description: "Mua một lần, license vĩnh viễn",
-    vendor: "Microsoft",
-    category: "SaaS",
-    cost: 59,
-    currency: "USD",
-    billingCycle: "ONE_TIME",
-    startDate: subMonths(now, 11),
-    autoRenew: false,
   },
 ];
 
@@ -292,6 +231,7 @@ async function main() {
     vendorByName.set(v.name, created.id);
   }
 
+  let invoiceSeq = 0; // số thứ tự hoá đơn — cố định để tái lập y hệt mỗi lần seed
   for (const s of SERVICES) {
     const nextRenewalDate = calculateNextRenewal(
       s.startDate,
@@ -339,13 +279,12 @@ async function main() {
       });
       // Hoá đơn mẫu cho các dịch vụ Nhân Hòa — gắn với lần thanh toán vừa tạo.
       if (s.vendor === "Nhân Hòa") {
+        invoiceSeq += 1;
         await prisma.invoice.create({
           data: {
             serviceId: created.id,
             paymentId: payment.id,
-            invoiceNumber: `NH-${s.lastRenewalDate.getFullYear()}-${String(
-              created.id.slice(-4),
-            ).toUpperCase()}`,
+            invoiceNumber: `NH-${s.lastRenewalDate.getUTCFullYear()}-${String(invoiceSeq).padStart(2, "0")}`,
             issuedAt: s.lastRenewalDate,
             amount: s.cost,
             currency: s.currency,
@@ -360,17 +299,6 @@ async function main() {
       data: [
         { serviceId: created.id, daysBefore: 30, channel: "IN_APP", enabled: true },
         { serviceId: created.id, daysBefore: 7, channel: "EMAIL", enabled: true, destination: s.accountEmail ?? "" },
-      ],
-    });
-  }
-
-  // Vài thanh toán bổ sung cho trang lịch sử
-  const openai = await prisma.service.findFirst({ where: { name: "OpenAI API" } });
-  if (openai) {
-    await prisma.payment.createMany({
-      data: [
-        { serviceId: openai.id, amount: 42.18, currency: "USD", paidAt: subDays(now, 42), paymentMethod: "Credit Card" },
-        { serviceId: openai.id, amount: 67.5, currency: "USD", paidAt: subDays(now, 72), paymentMethod: "Credit Card" },
       ],
     });
   }
@@ -390,8 +318,14 @@ async function main() {
     ],
   });
 
-  const count = await prisma.service.count();
-  console.log(`✅ Seed xong: ${VENDORS.length} vendor, ${CATEGORIES.length} category, ${count} service.`);
+  const [svcCount, payCount, invCount] = await Promise.all([
+    prisma.service.count(),
+    prisma.payment.count(),
+    prisma.invoice.count(),
+  ]);
+  console.log(
+    `✅ Seed xong: ${VENDORS.length} vendor, ${CATEGORIES.length} category, ${svcCount} dịch vụ, ${payCount} thanh toán, ${invCount} hoá đơn.`,
+  );
 }
 
 main()

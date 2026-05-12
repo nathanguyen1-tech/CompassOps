@@ -7,8 +7,8 @@
 ## Tính năng
 
 - **Dashboard**: số dịch vụ đang dùng, chi phí ước tính/năm (quy đổi), số dịch vụ sắp hết hạn (≤30 ngày) & đã quá hạn; banner cảnh báo; bảng *sắp gia hạn* với nút **"Đã gia hạn"**; biểu đồ chi phí 12 tháng tới + biểu đồ theo danh mục.
-- **Dịch vụ**: CRUD đầy đủ, tìm kiếm + lọc (nhà cung cấp / danh mục / trạng thái / đơn vị tiền) + sắp xếp, thao tác hàng loạt (xoá / đổi trạng thái), form thêm/sửa nhanh trong modal.
-- **Chi tiết dịch vụ**: tổng quan, tab **Thanh toán** (lịch sử + thêm), tab **Nhắc nhở** (bật/tắt, thêm/xoá), tab **Ghi chú**.
+- **Dịch vụ**: CRUD đầy đủ, tìm kiếm + lọc (nhà cung cấp / danh mục / trạng thái / đơn vị tiền) + sắp xếp, thao tác hàng loạt (xoá / đổi trạng thái), form thêm/sửa nhanh trong modal. Mỗi dịch vụ có thêm các trường tổ chức: **Thuộc Project** (dự án nào), **Hình thức xác thực** (OTP / Email xác nhận / MS Authenticator…), **Thuộc Billing** (billing/chi phí thuộc dự án — công ty con nào).
+- **Chi tiết dịch vụ**: tổng quan, tab **Thanh toán** (lịch sử + thêm), tab **Hoá đơn** (lưu trữ hoá đơn từng dịch vụ — số HĐ, ngày phát hành, số tiền, link/file, gắn với lần thanh toán tương ứng), tab **Nhắc nhở** (bật/tắt, thêm/xoá), tab **Ghi chú**.
 - **"Đánh dấu đã gia hạn"**: tự tạo bản ghi thanh toán + đẩy ngày gia hạn kế tiếp = +1 chu kỳ.
 - **Nhà cung cấp** & **Danh mục**: CRUD, xem số dịch vụ, click để xem dịch vụ liên quan.
 - **Thanh toán**: toàn bộ lịch sử, lọc theo khoảng thời gian / nhà cung cấp / dịch vụ, xuất CSV, biểu đồ chi tiêu 12 tháng gần nhất.
@@ -27,10 +27,11 @@ Yêu cầu: **Node.js ≥ 20** (khuyến nghị 22).
 
 ```bash
 npm install                 # cài deps (đã tự chạy `prisma generate`)
-npx prisma migrate dev      # tạo file SQLite + áp dụng schema  (mặc định: ./dev.db)
-npx prisma db seed          # (tuỳ chọn) nạp dữ liệu mẫu compass247.vn
+npm run db:reset            # tạo file SQLite + áp dụng schema + nạp dữ liệu mẫu
 npm run dev                 # http://localhost:3000
 ```
+
+> File `dev.db` **không** nằm trong repo (`.gitignore`). `npm run db:reset` (= `prisma migrate reset`: drop + migrate + seed) dựng lại DB từ `prisma/seed.ts`. Seed dùng **ngày & số hoá đơn cố định** nên ai chạy cũng ra **database giống hệt nhau** (chỉ id cuid là ngẫu nhiên). Muốn đổi dữ liệu mẫu chia sẻ → sửa `prisma/seed.ts` rồi `db:reset` lại, **không commit `dev.db`**. (Lần đầu Prisma sẽ hỏi xác nhận reset — gõ `y`.)
 
 Biến môi trường — tạo `.env` từ `.env.example`:
 
@@ -96,10 +97,10 @@ prisma/                schema.prisma · migrations/ · seed.ts
 prisma.config.ts       cấu hình Prisma 7 (datasource url, seed command)
 src/
   app/
-    (app)/             layout (sidebar + topbar) + các trang: / (dashboard), services, vendors, categories, payments, settings
+    (app)/             layout (sidebar + topbar) + các trang: / (dashboard), services, services/[id], vendors, categories, payments, settings
     api/               export (GET JSON), cron/check-reminders
-  actions/             Server Actions: services, vendors, categories, payments, reminders, settings, data (import/export CSV+JSON)
-  components/          ui/ (shadcn) · layout/ · services/ · payments/ · reminders/ · vendors/ · categories/ · settings/ · dashboard/
+  actions/             Server Actions: services, vendors, categories, payments, invoices, reminders, settings, data (import/export CSV+JSON)
+  components/          ui/ (shadcn) · layout/ · services/ · payments/ · invoices/ · reminders/ · vendors/ · categories/ · settings/ · dashboard/
   lib/                 db (prisma + adapter) · renewal (calculateNextRenewal) · currency (tỉ giá) · format · settings · labels · dashboard · notify · schemas (zod)
   generated/prisma/    Prisma Client (sinh ra — đã gitignore)
 public/                file mẫu CSV
