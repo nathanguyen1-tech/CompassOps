@@ -52,3 +52,13 @@ next-env.d.ts
 .claude/settings.local.json
 
 /src/generated/prisma
+
+# Invoice staging (skill add-invoice): file đã rename, chờ upload cloud
+/invoices-staging/
+
+# Microsoft Graph auth (skill add-invoice): chứa access/refresh token — KHÔNG commit
+.ms-auth.json
+
+# Cache file download từ OneDrive để compute sha256 + cho Read tool đọc
+/scripts/_cache/
+/scripts/_inputs/
