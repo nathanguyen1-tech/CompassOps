@@ -29,72 +29,76 @@
 
 ## 2. Setup lần đầu (chỉ làm 1 lần)
 
-Trước khi dùng được skill, cần làm 3 việc một lần duy nhất:
+Trước khi dùng được skill, cần làm 2 việc một lần duy nhất:
 
 ### Việc 1 — Đăng ký app Azure AD
 
 Bạn cần tạo 1 "ứng dụng" trong Microsoft Azure để cấp quyền cho skill truy cập OneDrive. Toàn bộ hướng dẫn từng bước nằm ở:
 
-📄 **[`docs/onedrive-setup.md`](./onedrive-setup.md)** — 6 bước, ~10 phút, kèm screenshot.
+📄 **[`docs/onedrive-setup.md`](./onedrive-setup.md)** — 6 bước, ~10 phút.
 
 Sau khi xong, bạn có:
 - `MS_GRAPH_CLIENT_ID` (UUID)
 - `MS_GRAPH_TENANT_ID` (UUID)
 
-### Việc 2 — Điền vào `.env.local`
-
-Tạo file `.env.local` ở thư mục gốc dự án (đã gitignore — KHÔNG commit):
+### Việc 2 — Chạy wizard setup
 
 ```bash
-MS_GRAPH_CLIENT_ID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
-MS_GRAPH_TENANT_ID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
-
-# Tuỳ chọn — folder gốc trên OneDrive. Mặc định "CompassOps-Invoices"
-# MS_GRAPH_ONEDRIVE_ROOT=CompassOps-Invoices
+npm run skill:setup
 ```
 
-### Việc 3 — Login Microsoft Graph
+Wizard sẽ tự động 3 bước:
+1. **Hỏi `MS_GRAPH_CLIENT_ID` + `MS_GRAPH_TENANT_ID`** (nếu `.env.local` chưa có) → tự ghi vào file.
+2. **Mở device code login** Microsoft — in mã + URL, bạn mở browser, paste mã, login M365, grant permissions.
+3. **Tạo folder OneDrive** `CompassOps-Invoices/<Vendor>/` cho mỗi Vendor trong DB.
 
-Mở terminal trong thư mục dự án, chạy:
+```
+╔══════════════════════════════════════════════════════════════╗
+║  CompassOps — Setup Skill add-invoice                        ║
+║  Wizard cài đặt 3 bước: credentials → login → folder OneDrive ║
+╚══════════════════════════════════════════════════════════════╝
+
+┌──────────────────────────────────────────────
+│  Bước 1/3 — Kiểm tra credentials Azure AD
+└──────────────────────────────────────────────
+✓ MS_GRAPH_CLIENT_ID: ...
+✓ MS_GRAPH_TENANT_ID: ...
+
+┌──────────────────────────────────────────────
+│  Bước 2/3 — Login Microsoft Graph
+└──────────────────────────────────────────────
+✓ Đã login (token còn hạn)
+  hoặc → mở mã ABCD-1234 ở https://login.microsoft.com/device
+
+┌──────────────────────────────────────────────
+│  Bước 3/3 — Tạo folder OneDrive cho mỗi Vendor
+└──────────────────────────────────────────────
+  ✓ Tạo: Nhân Hòa
+  · Đã có: AWS
+  ...
+```
+
+Wizard **idempotent** — chạy lại nhiều lần OK, đã có gì giữ nguyên:
+- Env có sẵn → skip prompt
+- Token còn hạn → skip login (muốn login lại: xoá `.ms-auth.json` rồi chạy lại)
+- Folder đã có → skip tạo
+
+### Mỗi khi thêm Vendor mới qua UI `/vendors`
+
+Chạy lại wizard (hoặc gọn hơn):
+```bash
+npm run skill:folders
+```
+Script chỉ tạo folder thiếu, không đụng folder đã có.
+
+### Các lệnh tiện ích khác
 
 ```bash
-npx tsx scripts/ms-auth-login.ts
+npm run skill:status   # Kiểm tra token Microsoft còn hạn không, test /me
+npm run skill:scan     # Quét OneDrive thấy file pending (debug)
+npm run skill:login    # Login lại Microsoft (xoá .ms-auth.json trước nếu muốn fresh)
+npm run skill:folders  # Chỉ tạo lại folder OneDrive
 ```
-
-Script in ra mã + URL:
-```
-1. Mở: https://login.microsoft.com/device
-2. Nhập mã: ABCD-1234
-3. Login với tài khoản M365 + Grant permissions
-```
-
-Bạn mở URL, paste mã, login. Sau khi cấp 3 quyền (`Files.Read.All`, `Files.ReadWrite`, `offline_access`), terminal sẽ in `✅ Login thành công!`.
-
-Token được lưu vào `.ms-auth.json` (đã gitignore). **Token tự refresh** khi gần hết hạn — bạn không phải login lại trừ khi refresh token quá 90 ngày không dùng.
-
-### Việc 4 — Tạo cấu trúc folder OneDrive
-
-Chạy:
-```bash
-npx tsx scripts/setup-onedrive-folders.ts
-```
-
-Script tự tạo trên OneDrive của bạn:
-```
-CompassOps-Invoices/
-  Amazon Web Services/
-  Cloudflare/
-  GitHub/
-  Microsoft/
-  Nhân Hòa/
-  OpenAI/
-  Plivo/
-  Twilio/
-  Vercel/
-  ... (theo Vendor trong DB)
-```
-
-Mỗi lần bạn thêm Vendor mới qua UI `/vendors`, **chạy lại lệnh này** để tạo folder tương ứng. Script idempotent — folder đã có sẽ skip.
 
 ---
 
@@ -399,18 +403,16 @@ DB state luôn deterministic (seed cố định ngày & số HĐ).
 ```
 1. Setup 1 lần:
    - Đăng ký Azure AD app (docs/onedrive-setup.md)
-   - Điền .env.local
-   - npx tsx scripts/ms-auth-login.ts
-   - npx tsx scripts/setup-onedrive-folders.ts
+   - npm run skill:setup    ← wizard tự hỏi env + login + tạo folder
 
 2. Mỗi lần có hoá đơn:
    - Upload file lên OneDrive/CompassOps-Invoices/<Vendor>/
    - Nói "import hoá đơn" với Claude
-   - Confirm tóm tắt
-   - Done
+   - Confirm tóm tắt → Done
 
 3. Bảo trì:
-   - Thêm Vendor mới → chạy setup-onedrive-folders.ts
-   - Token hết hạn → ms-auth-login.ts (90 ngày 1 lần nếu dùng ít)
+   - Thêm Vendor mới → npm run skill:folders
+   - Token hết hạn (90 ngày) → npm run skill:login
+   - Check token còn hạn → npm run skill:status
    - Reset test → npm run db:reset
 ```

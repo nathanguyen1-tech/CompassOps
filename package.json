@@ -12,7 +12,12 @@
     "db:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio",
-    "db:reset": "prisma migrate reset"
+    "db:reset": "prisma migrate reset",
+    "skill:setup": "tsx scripts/skill-setup.ts",
+    "skill:login": "tsx scripts/ms-auth-login.ts",
+    "skill:status": "tsx scripts/ms-auth-status.ts",
+    "skill:scan": "tsx scripts/scan-onedrive.ts",
+    "skill:folders": "tsx scripts/setup-onedrive-folders.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.4.1",
