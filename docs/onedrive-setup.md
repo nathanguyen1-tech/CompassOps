@@ -1,4 +1,8 @@
-# OneDrive (Microsoft Graph) — Setup
+# OneDrive (Microsoft Graph) — Quick Setup Checklist
+
+> 📘 **Mới setup lần đầu?** Đọc [`docs/skill-add-invoice-setup.md`](./skill-add-invoice-setup.md) — tài liệu đầy đủ từ A đến Z (prerequisites + clone + Azure + wizard + test).
+>
+> Doc này là **quick checklist** chỉ phần Azure AD app — dành cho người đã quen / setup lại app mới.
 
 Skill `add-invoice` dùng **Microsoft Graph API** để đọc hoá đơn từ OneDrive for Business và tự tạo share link. Tài liệu này hướng dẫn setup 1 lần.
 

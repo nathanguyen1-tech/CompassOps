@@ -1,5 +1,7 @@
 # Hướng dẫn sử dụng Skill `add-invoice`
 
+> 📘 **Chưa setup?** Đọc [`docs/skill-add-invoice-setup.md`](./skill-add-invoice-setup.md) trước — hướng dẫn setup đầy đủ từ A đến Z. Tài liệu hiện tại tập trung vào **cách dùng skill hằng ngày** sau khi đã setup xong.
+
 > **Skill là gì?** Skill là 1 năng lực được "dạy" thêm cho Claude Code — khi bạn nói chuyện với Claude bằng tiếng Việt tự nhiên, Claude sẽ tự nhận ra ý định và thực hiện chuỗi thao tác phức tạp thay bạn. Skill `add-invoice` đảm nhận **toàn bộ quy trình import hoá đơn vào CompassOps** từ file PDF/ảnh bạn lưu trên OneDrive.
 
 ---
